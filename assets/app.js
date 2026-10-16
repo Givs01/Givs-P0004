@@ -171,7 +171,7 @@
       h('aside', { class: 'relative hidden flex-col justify-between overflow-hidden bg-sky-950 p-12 text-white lg:flex' },
         h('span'),
         h('div', { class: 'max-w-md' },
-          h('h1', { class: 'text-4xl font-semibold leading-tight tracking-tight' }, 'Energy use of WASH and SWM facilities'),
+          h('h1', { class: 'text-4xl font-semibold leading-tight tracking-tight' }, 'Energy Assessment of WASH facilities'),
           h('div', { class: 'mt-6 flex flex-wrap gap-2' },
             ['Water supply', 'Sewerage', 'Solid waste'].map(t => h('span', { class: 'rounded-full bg-sky-900 px-3 py-1 text-xs font-medium text-sky-100' }, t)))),
         h('p', { class: 'text-xs text-sky-100/60' }, 'For authorised Urban Local Body users only.'),
