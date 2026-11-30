@@ -415,8 +415,9 @@
           h('div', { class: 'min-w-0' },
             h('p', { class: 'line-clamp-2 text-sm font-semibold leading-snug text-white' }, state.user.ulb_name),
             h('p', { class: 'truncate text-xs text-sky-100/70' }, 'Class ' + state.user.ulb_class + ' · ' + state.user.username))),
-        h('div', { class: 'mt-3 grid grid-cols-2 gap-2' },
-          h('button', { class: 'btn btn-sm btn-on-dark', type: 'button', 'aria-current': state.view === 'password' ? 'page' : null, onclick: () => go('password') }, icon('key', 'size-4'), 'Password'),
+        h('div', { class: 'mt-3 grid gap-2 ' + (state.user.admin ? 'grid-cols-1' : 'grid-cols-2') },
+          state.user.admin ? null :   // an admin session cannot change the city's password
+            h('button', { class: 'btn btn-sm btn-on-dark', type: 'button', 'aria-current': state.view === 'password' ? 'page' : null, onclick: () => go('password') }, icon('key', 'size-4'), 'Password'),
           h('button', { class: 'btn btn-sm btn-signout', type: 'button', onclick: signOut }, icon('logout', 'size-4'), 'Sign out'))));
   }
 
@@ -437,11 +438,21 @@
       state.navOpen ? h('div', { class: 'fixed inset-x-0 top-16 bottom-10 z-30 bg-slate-900/30 lg:hidden', onclick: () => { state.navOpen = false; renderApp(); } }) : null,
       sidebar(),
       h('main', { id: 'main', class: 'pt-16 pb-10 lg:pl-72' },
-        h('div', { class: 'mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8' }, banner(), view))
+        h('div', { class: 'mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8' }, adminBanner(), banner(), view))
     ].filter(Boolean));
     const t = root.querySelector('main h1');
     if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
     window.scrollTo(0, 0);
+  }
+
+  /** Signed in with the super password: always visible, so an admin session is never mistaken for the city's own. */
+  function adminBanner() {
+    if (!state.user.admin) return null;
+    return h('div', { class: 'mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden' },
+      icon('key', 'size-5'),
+      h('span', { class: 'flex-1' }, h('span', { class: 'font-semibold' }, 'Admin view of ' + state.user.ulb_name),
+        ' · Changes are saved as admin. Final submission is left to the city.'),
+      h('button', { class: 'btn btn-sm btn-secondary', type: 'button', onclick: signOut }, 'Exit admin view'));
   }
 
   function banner() {
@@ -1227,6 +1238,10 @@
           row('Submitted on', fmtDate(p.submitted_at)),
           row('Submitted by', p.submitter_name + ', ' + p.submitter_designation),
           row('Connections / facilities', n + ' / ' + p.total_facilities)));
+    } else if (state.user.admin) {
+      action = card('Declaration', 'badge', null,
+        h('p', { class: 'flex items-center gap-2 text-sm text-slate-600' }, icon('key', 'size-4 text-amber-700'),
+          'Admin view: the final submission must be made by ' + p.ulb_name + ' when signed in with its own password.'));
     } else {
       const nameIn = h('input', { id: 'sub_name', class: 'input', type: 'text', maxlength: 80, autocomplete: 'name' });
       const desigIn = h('input', { id: 'sub_desig', class: 'input', type: 'text', maxlength: 80, autocomplete: 'organization-title' });
