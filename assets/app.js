@@ -141,6 +141,7 @@
       Api.call('getProfile').then(pr => { state.profile = pr; state.dirty = false; state.editing = null; renderApp(); }).catch(() => {});
     }
     if (e && e.code === 'AUTH' && state.user) { state.user = null; renderLogin('Your session has ended. Sign in again.'); return; }
+    if (e && e.code === 'MUST_CHANGE' && state.user) { renderFirstPassword(); return; }
     toast((e && e.message) || 'Something went wrong.', 'error');
     if (where) where.textContent = (e && e.message) || '';
   }
@@ -168,6 +169,7 @@
       renderLoading('Loading your data…');
       try {
         state.user = await Api.call('me');
+        if (state.user.must_change) return renderFirstPassword();
         await loadData();
         state.view = landing();
         return renderApp();
@@ -248,6 +250,7 @@
       try {
         state.user = await Api.login(user.value.trim(), pass.value);
         pass.value = '';
+        if (state.user.must_change) return renderFirstPassword();
         renderLoading('Signing in…');
         await loadData();
         state.view = landing();
@@ -259,6 +262,53 @@
     });
     authLayout(form);
     user.focus();
+  }
+
+  /** First sign-in with the default password: the city must set its own before it can use the portal. */
+  function renderFirstPassword() {
+    state.navOpen = false;
+    const mk = (id, label) => {
+      const input = h('input', { id, class: 'input', type: 'password', autocomplete: 'new-password', maxlength: 128, required: true });
+      return { input, wrap: h('div', null, h('label', { class: 'label', for: id }, label), input) };
+    };
+    const nxt = mk('fp_new', 'New password');
+    const rep = mk('fp_rep', 'Confirm new password');
+    const err = h('p', { class: 'form-error', role: 'alert' });
+    const btn = h('button', { class: 'btn btn-primary h-11 w-full', type: 'submit' }, 'Save password & continue');
+    const rule = t => h('li', { class: 'flex items-center gap-2' }, icon('check', 'size-3.5 text-sky-700'), t);
+    const form = h('form', { class: 'w-full max-w-sm', novalidate: true },
+      h('h2', { class: 'text-2xl font-semibold tracking-tight text-sky-950' }, 'Set your own password'),
+      h('p', { class: 'mt-1 text-sm text-slate-500' }, 'First sign-in for ' + state.user.ulb_name + '. Replace the default password with one only you know.'),
+      h('div', { class: 'mt-8 space-y-4' },
+        nxt.wrap, rep.wrap,
+        h('ul', { class: 'space-y-1 text-xs text-slate-500' },
+          rule('At least 10 characters'), rule('Must not contain your username'), rule('Must not be the default password')),
+        err, btn,
+        h('button', { class: 'btn btn-ghost w-full', type: 'button', onclick: signOut }, icon('logout', 'size-4'), 'Sign out')));
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      err.textContent = '';
+      const a = nxt.input.value, b = rep.input.value;
+      if (!a) { showError(err, 'Enter a new password.'); return; }
+      if (a.length < 10) { showError(err, 'Use at least 10 characters.'); return; }
+      if (a.toLowerCase().indexOf(state.user.username) > -1) { showError(err, 'The password must not contain your username.'); return; }
+      if (a !== b) { showError(err, 'The two passwords do not match.'); return; }
+      busy(btn, true, 'Saving…');
+      try {
+        state.user = await Api.setFirstPassword(a);
+        renderLoading('Loading your data…');
+        await loadData();
+        state.view = landing();
+        renderApp();
+        toast('Password set. Welcome to the portal.', 'ok');
+      } catch (e) {
+        if (!form.isConnected) { Api.clearToken(); state.user = null; return renderLogin(e.message); }   // failed while loading data
+        if (e.code === 'AUTH') return handleError(e);
+        showError(err, e.message); busy(btn, false); nxt.input.focus();
+      }
+    });
+    authLayout(form);
+    nxt.input.focus();
   }
 
   async function signOut() {

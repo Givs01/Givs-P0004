@@ -70,8 +70,15 @@
     return true;
   }
 
+  /** First sign-in: replaces the default password; returns the updated user. */
+  async function setFirstPassword(next) {
+    const data = await call('setFirstPassword', { next });
+    setToken(data.token);
+    return data.user;
+  }
+
   window.Api = {
-    call, login, logout, changePassword, configured,
+    call, login, logout, changePassword, setFirstPassword, configured,
     hasToken: () => !!getToken(), clearToken: () => setToken(null)
   };
 })();
