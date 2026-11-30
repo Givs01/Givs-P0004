@@ -1164,10 +1164,13 @@
     const badItems = [];
     const check = (kind, text, fix, actions) => {
       const m = { ok: ['check', 'bg-emerald-100 text-emerald-700'], bad: ['close', 'bg-red-100 text-red-700'], warn: ['alert', 'bg-amber-100 text-amber-700'] }[kind];
+      const cut = text.indexOf(' · ');   // "Heading · answer": heading on its own line, answer below
+      const head = cut < 0 ? text : text.slice(0, cut), answer = cut < 0 ? '' : text.slice(cut + 3);
       const li = h('li', { class: 'check-item flex items-start gap-3 py-2.5' },
         h('span', { class: 'grid size-6 shrink-0 place-items-center rounded-full ' + m[1] }, icon(m[0], 'size-3.5')),
         h('div', { class: 'min-w-0 flex-1' },
-          h('p', { class: 'text-sm text-slate-700' }, text),
+          h('p', { class: 'text-sm font-semibold text-slate-900' }, head),
+          answer ? h('p', { class: 'mt-0.5 text-sm text-slate-600' }, answer) : null,
           kind === 'bad' && fix ? h('p', { class: 'mt-1 text-xs text-slate-500' }, h('span', { class: 'font-semibold text-slate-700' }, 'How to fix: '), fix) : null,
           kind === 'bad' && actions && !submitted ? h('div', { class: 'mt-2 flex flex-wrap gap-2 print:hidden' },
             actions.map(([label, fn]) => h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: fn }, label))) : null));
@@ -1179,7 +1182,7 @@
       check(p.updated_at && n > 0 ? 'ok' : 'bad', 'City profile · ' + plural(n, 'connection') + ', ' + plural(p.total_facilities, 'facility', 'facilities'),
         'Enter the number of electricity connections and the count of each facility type, then save.',
         [['Go to city profile', () => go('profile')]]),
-      check(missing.length ? 'bad' : 'ok', missing.length ? 'Profile missing · Connection ' + firstOf(missing) : 'All consumption profiles saved',
+      check(missing.length ? 'bad' : 'ok', missing.length ? 'Profile missing · Connection ' + firstOf(missing) : 'Consumption profiles · All saved',
         'Fill a consumption profile for each of these connections on the data sheet, or upload them all at once.',
         [['Add individually', () => openSheet(missing[0])], ['Bulk upload', () => go('bulk')]]),
       outdated.length ? check('bad', 'Needs update (new questions) · Connection ' + firstOf(outdated),
@@ -1188,7 +1191,7 @@
       check(withBill ? 'ok' : 'warn', withBill ? 'Sample bills · attached for ' + withBill + ' of ' + plural(n, 'connection') : 'Sample bills · none uploaded yet (optional)'),
       unlinked.length ? check('bad', 'No connection linked · ' + unlinked.map(t => t.label).join(', '),
         'Each facility type in the city profile needs at least one connection. In "Facility types served", tick these types for the connections that supply them (one connection can serve several types). If a type does not exist, set its count to 0 in the city profile.',
-        [['Open data sheet', () => openSheet(1)], ['Bulk upload', () => go('bulk')], ['Go to city profile', () => go('profile')]]) : null);
+        [['Make correction', () => go('consumption')]]) : null);
     const checklist = card('Checklist', 'badge', null, checks, 'px-5 py-2');
 
     /** Submit pressed while incomplete: bring the checklist into view and highlight what is left. */
