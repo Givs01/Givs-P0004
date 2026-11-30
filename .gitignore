@@ -1,8 +1,45 @@
-.DS_Store
-*.log
+# ---- Secrets and credentials (never commit) ----
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+client_secret*.json
+service-account*.json
+token*.json
+# clasp (Apps Script CLI): script ID and Google login tokens
+.clasp.json
+.clasprc.json
+
+# ---- Backend source: kept private, pasted into Apps Script by hand ----
+apps-script/
+*.gs
+
+# ---- ULB data and personal data (DPDP Act 2023) ----
+# Sheet exports, filled bulk-upload templates and electricity bill copies
+*.xlsx
+*.xls
+*.csv
+*.pdf
+bills/
+exports/
+data/
+backup/
+
+# ---- Dependencies and build tooling ----
 node_modules/
 package-lock.json
 package.json
 README.md
 
-
+# ---- Editor and OS files ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+~$*

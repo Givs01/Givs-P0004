@@ -1,6 +1,5 @@
 /*
  * schema.js — single source of truth for the questionnaire in the browser.
- * Mirrors Sheet1 of Energy_Assessment.xlsx.
  * Electricity connections and WASH facilities are counted separately:
  * one consumption profile is filled per electricity connection, and each
  * profile records which WASH facility it serves.
@@ -12,59 +11,57 @@
 
   const MAX_PER_TYPE = 500;        // facilities of one type
   const MAX_CONNECTIONS = 2000;    // electricity connections per ULB
+  const PAGE_SIZE = 20;            // connections per page (list and data sheet)
 
-  // City profile rows B6:B14
+  const categories = [
+    { key: 'water',      label: 'Water supply' },
+    { key: 'sanitation', label: 'Sanitation' },
+    { key: 'swm',        label: 'Solid waste' }
+  ];
+
+  // City profile: facility types, grouped by category
   const facilityTypes = [
-    { key: 'jackwell',     code: 'JW',   label: 'Jackwell / Main source' },
-    { key: 'tubewell',     code: 'TW',   label: 'Groundwater tubewell / Borewell' },
-    { key: 'wtp',          code: 'WTP',  label: 'Water Treatment Plant (WTP)' },
-    { key: 'filter_house', code: 'FH',   label: 'Filter house' },
-    { key: 'esr',          code: 'ESR',  label: 'Elevated Storage Reservoir (ESR)' },
-    { key: 'sump',         code: 'GSR',  label: 'Sump / Ground storage reservoir' },
-    { key: 'sps',          code: 'SPS',  label: 'Sewage Pumping Station' },
-    { key: 'stp',          code: 'STP',  label: 'Sewage Treatment Plant (STP)' },
-    { key: 'swm',          code: 'SWM',  label: 'Solid waste processing facility / FSTP' }
+    { key: 'jackwell',     cat: 'water',      code: 'JW',   label: 'Jackwell / Main source' },
+    { key: 'tubewell',     cat: 'water',      code: 'TW',   label: 'Groundwater tubewell / Borewell' },
+    { key: 'wtp',          cat: 'water',      code: 'WTP',  label: 'Water Treatment Plant (WTP)' },
+    { key: 'filter_house', cat: 'water',      code: 'FH',   label: 'Filter house' },
+    { key: 'esr',          cat: 'water',      code: 'ESR',  label: 'Elevated Storage Reservoir (ESR)' },
+    { key: 'sump',         cat: 'water',      code: 'GSR',  label: 'Sump / Ground storage reservoir' },
+    { key: 'sps',          cat: 'sanitation', code: 'SPS',  label: 'Sewage Pumping Station' },
+    { key: 'stp',          cat: 'sanitation', code: 'STP',  label: 'Sewage Treatment Plant (STP)' },
+    { key: 'fstp',         cat: 'sanitation', code: 'FSTP', label: 'Faecal Sludge Treatment Plant (FSTP)' },
+    { key: 'swm',          cat: 'swm',        code: 'SWM',  label: 'Solid waste processing facility' }
   ];
 
-  const groups = [
-    { key: 'facility', label: 'Facility and connection' },
-    { key: 'solar',    label: 'Solar installation' },
-    { key: 'load',     label: 'Load and demand' },
-    { key: 'billing',  label: 'Consumption and billing', badge: 'Average of last 12 monthly bills' },
-    { key: 'tod',      label: 'Operating hours by time-of-day slab', badge: 'Hours per slab' }
-  ];
+  const BILLS_HINT = 'Average of last 12 monthly bills';
 
-  // Energy consumption questionnaire rows A17:A37
+  // Consumption profile questions, in the order they are asked (TOD rows share one question number)
   const fields = [
-    { key: 'facility_types',      group: 'facility', label: 'Facility types served', type: 'facilityTypes', wide: true },
-    { key: 'facility_name',       group: 'facility', label: 'Facility name', type: 'text', maxLen: 120 },
-    { key: 'consumer_no',         group: 'facility', label: 'Consumer number (MSEDCL)', type: 'digits', minLen: 6, maxLen: 15 },
-    { key: 'capacity_mld',        group: 'facility', label: 'Facility capacity', unit: 'MLD', type: 'number', min: 0, max: 5000 },
-    { key: 'discom_region',       group: 'facility', label: 'DISCOM region', type: 'text', maxLen: 60 },
-    { key: 'unit_rate',           group: 'facility', label: 'Unit electricity rate', unit: '₹/kVAh', type: 'number', min: 0, max: 100 },
-    { key: 'connection_type',     group: 'facility', label: 'Connection type', type: 'select', options: ['Urban', 'Rural'] },
-
-    { key: 'solar_kw',            group: 'solar', label: 'Solar capacity', unit: 'kW', type: 'number', min: 0, max: 100000, na: true },
-    { key: 'solar_year',          group: 'solar', label: 'Year installed', type: 'year', min: 1990, na: true },
-
-    { key: 'connected_load_kw',   group: 'load', label: 'Connected load', unit: 'kW', type: 'number', min: 0, max: 1000000 },
-    { key: 'contract_demand_kva', group: 'load', label: 'Contract demand', unit: 'kVA', type: 'number', min: 0, max: 1000000 },
-    { key: 'avg_max_demand_kva',  group: 'load', label: 'Avg. monthly maximum demand', unit: 'kVA', type: 'number', min: 0, max: 1000000 },
-
-    { key: 'avg_units_kvah',      group: 'billing', label: 'Avg. monthly consumption', unit: 'kVAh', type: 'number', min: 0, max: 100000000 },
-    { key: 'avg_pf',              group: 'billing', label: 'Avg. billed power factor', unit: 'P.F.', type: 'number', min: 0, max: 1, placeholder: '0.95' },
-    { key: 'principal_arrears',   group: 'billing', label: 'Principal arrears', unit: '₹', type: 'number', min: 0, max: 10000000000 },
-    { key: 'avg_bill_amount',     group: 'billing', label: 'Avg. monthly bill amount', unit: '₹', type: 'number', min: 0, max: 10000000000 },
+    { key: 'facility_types',      label: 'Facility types served', type: 'facilityTypes', hint: 'Select multiple facility, if applicable' },
+    { key: 'facility_name',       label: 'Facility name', type: 'text', maxLen: 120 },
+    { key: 'consumer_no',         label: 'Consumer number (MSEDCL)', type: 'digits', minLen: 6, maxLen: 15 },
+    { key: 'connection_category', label: 'Connection category', type: 'select', options: ['HT', 'LT', 'Others'] },
+    { key: 'connection_type',     label: 'Connection type', type: 'select', options: ['Urban', 'Rural'] },
+    { key: 'solar_installed',     label: 'Solar installed', type: 'select', options: ['Yes', 'No'] },
+    { key: 'solar_kw',            label: 'Solar capacity', unit: 'kW', type: 'number', min: 0, max: 100000, na: true },
+    { key: 'connected_load_kw',   label: 'Connected load', unit: 'kW', type: 'number', min: 0, max: 1000000 },
+    { key: 'contract_demand_kva', label: 'Contract demand', unit: 'kVA', type: 'number', min: 0, max: 1000000 },
+    { key: 'avg_max_demand_kva',  label: 'Avg. monthly maximum demand', unit: 'kVA', type: 'number', min: 0, max: 1000000, hint: BILLS_HINT },
+    { key: 'avg_units_kvah',      label: 'Avg. monthly consumption', unit: 'kVAh', type: 'number', min: 0, max: 100000000, hint: BILLS_HINT },
+    { key: 'avg_pf',              label: 'Avg. billed power factor', unit: 'P.F.', type: 'number', min: 0, max: 1, placeholder: '0.95', hint: BILLS_HINT },
+    { key: 'avg_bill_amount',     label: 'Avg. monthly bill amount', unit: '₹', type: 'number', min: 0, max: 10000000000, hint: BILLS_HINT },
 
     { key: 'tod_00_06',           group: 'tod', label: '00:00 – 06:00', type: 'tod' },
     { key: 'tod_06_12',           group: 'tod', label: '06:00 – 12:00', type: 'tod' },
     { key: 'tod_12_18',           group: 'tod', label: '12:00 – 18:00', type: 'tod' },
     { key: 'tod_18_24',           group: 'tod', label: '18:00 – 24:00', type: 'tod' }
   ];
+  const groups = { tod: { label: 'Operating hours by time-of-day slab', hint: 'Hours per slab' } };
 
   const todOptions = [{ value: 'NA', label: 'NA' }]
     .concat([1, 2, 3, 4, 5, 6].map(n => ({ value: String(n), label: n + ' h' })));
 
+  // Sample electricity bill: optional, one file per connection
   const BILL = {
     maxBytes: 10 * 1024 * 1024,
     accept: '.pdf,.jpg,.jpeg,.png',
@@ -83,7 +80,6 @@
   /** Returns { valid, errors: {key: msg}, clean: {key: value} } */
   function validateFacility(input) {
     const errors = {}, clean = {};
-    const thisYear = new Date().getFullYear();
 
     fields.forEach(f => {
       let v = input[f.key];
@@ -110,12 +106,6 @@
           else clean[f.key] = n;
           break;
         }
-        case 'year': {
-          const n = Number(v);
-          if (!/^\d{4}$/.test(v) || n < f.min || n > thisYear) errors[f.key] = 'Enter a year from ' + f.min + ' to ' + thisYear + '.';
-          else clean[f.key] = n;
-          break;
-        }
         case 'facilityTypes': {
           const keys = parseTypes(input[f.key]);
           if (!keys.length) errors[f.key] = 'Select at least one facility type.';
@@ -124,7 +114,7 @@
           break;
         }
         case 'select':
-          if (f.options.indexOf(v) === -1) errors[f.key] = 'Choose one option.';
+          if (f.options.indexOf(v) === -1) errors[f.key] = 'Choose ' + f.options.join(' / ') + '.';
           else clean[f.key] = v;
           break;
         case 'tod':
@@ -134,14 +124,14 @@
       }
     });
 
-    // Solar: both NA, or both filled
-    if (clean.solar_kw === 'NA') clean.solar_year = 'NA', delete errors.solar_year;
-    else if (clean.solar_year === 'NA') errors.solar_year = 'Enter the installation year, or tick “No solar installation”.';
+    // Solar: capacity only when solar is installed
+    if (clean.solar_installed === 'No') clean.solar_kw = 'NA', delete errors.solar_kw;
+    else if (clean.solar_installed === 'Yes' && clean.solar_kw === 'NA') errors.solar_kw = 'Enter the solar capacity.';
 
     return { valid: Object.keys(errors).length === 0, errors, clean };
   }
 
   window.SCHEMA = Object.freeze({
-    MAX_PER_TYPE, MAX_CONNECTIONS, facilityTypes, groups, fields, todOptions, BILL, validateFacility, parseTypes
+    MAX_PER_TYPE, MAX_CONNECTIONS, PAGE_SIZE, categories, facilityTypes, groups, fields, todOptions, BILL, validateFacility, parseTypes
   });
 })();
