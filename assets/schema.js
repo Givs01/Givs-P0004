@@ -40,7 +40,7 @@
     { key: 'facility_types',      label: 'Facility types served', type: 'facilityTypes', hint: 'Select multiple facility, if applicable' },
     { key: 'facility_name',       label: 'Facility name', type: 'text', maxLen: 120 },
     { key: 'consumer_no',         label: 'Consumer number (MSEDCL)', type: 'consumerNo', maxLen: 20, placeholder: '16 digits, e.g. 1234567890123456-AB' },
-    { key: 'connection_category', label: 'Connection category', type: 'select', options: ['HT I','HT II','HT III','HT IV','HT V', 'HT VI','HT VIII','HT IX', 'LT I(B)','LT I','LT II','LT III','LT IV','LT V','LT VI','LT VII','LT VIII', 'Others'] },
+    { key: 'connection_category', label: 'Connection category', type: 'select', options: ['HT I','HT II','HT III','HT IV','HT V', 'HT VI','HT VIII','HT IX', 'LT I(B)','LT I','LT II','LT III','LT IV','LT V','LT VI','LT VII','LT VIII'] },
     { key: 'connection_type',     label: 'Connection type', type: 'select', options: ['Urban', 'Rural'] },
     { key: 'solar_installed',     label: 'Solar installed', type: 'select', options: ['Yes', 'No'] },
     { key: 'solar_kw',            label: 'Solar capacity', unit: 'kW', type: 'number', min: 0, max: 100000, na: true },
