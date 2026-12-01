@@ -48,7 +48,7 @@
     { key: 'contract_demand_kva', label: 'Contract demand', unit: 'kVA', type: 'number', min: 0, max: 1000000 },
     { key: 'avg_max_demand_kva',  label: 'Avg. monthly maximum demand', unit: 'kVA', type: 'number', min: 0, max: 1000000, hint: BILLS_HINT },
     { key: 'avg_units_kvah',      label: 'Avg. monthly consumption', unit: 'kVAh', type: 'number', min: 0, max: 100000000, hint: BILLS_HINT },
-    { key: 'avg_pf',              label: 'Avg. billed power factor', unit: 'P.F.', type: 'number', min: 0, max: 1, placeholder: '0.95', hint: BILLS_HINT },
+    { key: 'avg_pf',              label: 'Avg. billed power factor', unit: 'P.F.', type: 'number', min: 0, minExclusive: true, max: 1, placeholder: '0.95', hint: BILLS_HINT },
     { key: 'avg_bill_amount',     label: 'Avg. monthly bill amount', unit: '₹', type: 'number', min: 0, max: 10000000000, hint: BILLS_HINT },
 
     { key: 'tod_00_06',           group: 'tod', label: '00:00 – 06:00', type: 'tod' },
@@ -107,6 +107,7 @@
         case 'number': {
           const n = Number(v.replace(/,/g, ''));
           if (!Number.isFinite(n)) errors[f.key] = 'Enter a number.';
+          else if (f.minExclusive && (n <= f.min || n > f.max)) errors[f.key] = 'Enter a value greater than ' + f.min + ' and up to ' + f.max + '.';
           else if (n < f.min || n > f.max) errors[f.key] = 'Enter a value from ' + f.min + ' to ' + f.max + '.';
           else clean[f.key] = n;
           break;

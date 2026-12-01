@@ -760,10 +760,37 @@
         ctl = h('input', { id, class: 'cell' + (f.type === 'number' ? ' text-right tabular-nums' : (f.type === 'digits' || f.type === 'consumerNo') ? ' tabular-nums' : ''),
           type: 'text', inputmode: im, autocomplete: 'off', maxlength: f.maxLen || 20, placeholder: f.placeholder || null,
           'aria-label': aria, 'data-row': row, 'data-col': col.seq, value: v === 'NA' ? '' : v });
-        ctl.addEventListener('input', () => markDirty(col));
+        // Drop characters that can never be valid for this field, as the user types
+        const junk = f.type === 'number' ? (f.na ? /[^0-9.,NAna]/g : /[^0-9.,]/g)
+          : f.type === 'digits' ? /\D/g
+            : f.type === 'consumerNo' ? /[^0-9A-Za-z-]/g : null;
+        ctl.addEventListener('input', () => {
+          if (junk) {
+            const before = ctl.value, clean = before.replace(junk, '');
+            if (clean !== before) {
+              const pos = Math.max(0, (ctl.selectionStart || 0) - (before.length - clean.length));
+              ctl.value = clean;
+              try { ctl.setSelectionRange(pos, pos); } catch (e) { /* not supported on this input */ }
+            }
+          }
+          markDirty(col);
+          if (ctl.getAttribute('aria-invalid') === 'true') checkCell(col, f, false);   // clear the red as soon as it is fixed
+        });
+        ctl.addEventListener('blur', () => checkCell(col, f, true));
       }
       col.ctl[f.key] = ctl;
       return h('td', null, ctl);
+    }
+
+    // Check one cell when the user leaves it; blank cells are left alone until Save
+    function checkCell(col, f, announce) {
+      const c = col.ctl[f.key], v = String(c.value).trim();
+      const err = v === '' || c.disabled ? null : S.validateFacility({ [f.key]: v }).errors[f.key] || null;
+      const shown = c.getAttribute('aria-invalid') === 'true' ? c.title : null;
+      c.setAttribute('aria-invalid', String(!!err));
+      if (!err) { c.removeAttribute('title'); return; }
+      c.title = err;
+      if (announce && err !== shown) toast('Connection ' + col.seq + ' · ' + fullLabel(f) + ': ' + err, 'error');
     }
 
     function billCell(col) {
@@ -810,7 +837,7 @@
         const off = col.ctl.solar_installed.value === 'No';
         col.ctl.solar_kw.disabled = off;
         col.ctl.solar_kw.placeholder = off ? 'NA' : '';
-        if (off) col.ctl.solar_kw.value = '';
+        if (off) { col.ctl.solar_kw.value = ''; col.ctl.solar_kw.setAttribute('aria-invalid', 'false'); col.ctl.solar_kw.removeAttribute('title'); }
       };
       col.ctl.solar_installed.addEventListener('change', sync);
       sync();
@@ -991,7 +1018,7 @@
         : f.type === 'consumerNo' ? '16 digits, optionally followed by a hyphen and up to 3 letters/digits, e.g. 1234567890123456 or 1234567890123456-AB'
           : f.type === 'select' ? f.options.join(' / ') + (f.key === 'solar_installed' ? '. If No, leave Solar capacity blank.' : '')
             : f.type === 'tod' ? 'Hours in this slab: NA, or 1 to 6'
-              : f.type === 'number' ? 'Number, ' + f.min + ' to ' + f.max + (f.hint ? '. ' + f.hint : '')
+              : f.type === 'number' ? 'Number, ' + (f.minExclusive ? 'more than ' + f.min + ', up to ' : f.min + ' to ') + f.max + (f.hint ? '. ' + f.hint : '')
                 : 'Text, up to ' + f.maxLen + ' characters';
       return [c.label, what];
     })).concat([[], ['Notes', 'Leave a row blank to skip it. A filled row replaces the saved profile for that connection. Upload sample bills on the data sheet.']]);
