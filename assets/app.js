@@ -757,7 +757,7 @@
         ctl.addEventListener('change', () => markDirty(col));
       } else {
         const im = f.type === 'number' ? 'decimal' : f.type === 'digits' ? 'numeric' : null;
-        ctl = h('input', { id, class: 'cell' + (f.type === 'number' ? ' text-right tabular-nums' : f.type === 'digits' ? ' tabular-nums' : ''),
+        ctl = h('input', { id, class: 'cell' + (f.type === 'number' ? ' text-right tabular-nums' : (f.type === 'digits' || f.type === 'consumerNo') ? ' tabular-nums' : ''),
           type: 'text', inputmode: im, autocomplete: 'off', maxlength: f.maxLen || 20, placeholder: f.placeholder || null,
           'aria-label': aria, 'data-row': row, 'data-col': col.seq, value: v === 'NA' ? '' : v });
         ctl.addEventListener('input', () => markDirty(col));
@@ -988,6 +988,7 @@
       if (!f) return [c.label, 'Do not change. One row per electricity connection, 1 to ' + total + '.'];
       const what = f.type === 'facilityTypes' ? 'One or more codes, separated by commas. ' + codes
         : f.type === 'digits' ? f.minLen + ' to ' + f.maxLen + ' digits'
+        : f.type === 'consumerNo' ? '16 digits, optionally followed by a hyphen and up to 3 letters/digits, e.g. 1234567890123456 or 1234567890123456-AB'
           : f.type === 'select' ? f.options.join(' / ') + (f.key === 'solar_installed' ? '. If No, leave Solar capacity blank.' : '')
             : f.type === 'tod' ? 'Hours in this slab: NA, or 1 to 6'
               : f.type === 'number' ? 'Number, ' + f.min + ' to ' + f.max + (f.hint ? '. ' + f.hint : '')

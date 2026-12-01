@@ -23,13 +23,13 @@
   const facilityTypes = [
     { key: 'jackwell',     cat: 'water',      code: 'JW',   label: 'Jackwell / Main source' },
     { key: 'tubewell',     cat: 'water',      code: 'TW',   label: 'Groundwater tubewell / Borewell' },
-    { key: 'wtp',          cat: 'water',      code: 'WTP',  label: 'Water Treatment Plant (WTP)' },
+    { key: 'wtp',          cat: 'water',      code: 'WTP',  label: 'Water Treatment Plant' },
     { key: 'filter_house', cat: 'water',      code: 'FH',   label: 'Filter house' },
-    { key: 'esr',          cat: 'water',      code: 'ESR',  label: 'Elevated Storage Reservoir (ESR)' },
+    { key: 'esr',          cat: 'water',      code: 'ESR',  label: 'Elevated Storage Reservoir' },
     { key: 'sump',         cat: 'water',      code: 'GSR',  label: 'Sump / Ground storage reservoir' },
     { key: 'sps',          cat: 'sanitation', code: 'SPS',  label: 'Sewage Pumping Station' },
-    { key: 'stp',          cat: 'sanitation', code: 'STP',  label: 'Sewage Treatment Plant (STP)' },
-    { key: 'fstp',         cat: 'sanitation', code: 'FSTP', label: 'Faecal Sludge Treatment Plant (FSTP)' },
+    { key: 'stp',          cat: 'sanitation', code: 'STP',  label: 'Sewage Treatment Plant' },
+    { key: 'fstp',         cat: 'sanitation', code: 'FSTP', label: 'Faecal Sludge Treatment Plant' },
     { key: 'swm',          cat: 'swm',        code: 'SWM',  label: 'Solid waste processing facility' }
   ];
 
@@ -39,8 +39,8 @@
   const fields = [
     { key: 'facility_types',      label: 'Facility types served', type: 'facilityTypes', hint: 'Select multiple facility, if applicable' },
     { key: 'facility_name',       label: 'Facility name', type: 'text', maxLen: 120 },
-    { key: 'consumer_no',         label: 'Consumer number (MSEDCL)', type: 'digits', minLen: 6, maxLen: 15 },
-    { key: 'connection_category', label: 'Connection category', type: 'select', options: ['HT', 'LT', 'Others'] },
+    { key: 'consumer_no',         label: 'Consumer number (MSEDCL)', type: 'consumerNo', maxLen: 20, placeholder: '16 digits, e.g. 1234567890123456-AB' },
+    { key: 'connection_category', label: 'Connection category', type: 'select', options: ['HT I','HT II','HT III','HT IV','HT V', 'HT VI','HT VIII','HT IX', 'LT I(B)','LT I','LT II','LT III','LT IV','LT V','LT VI','LT VII','LT VIII', 'Others'] },
     { key: 'connection_type',     label: 'Connection type', type: 'select', options: ['Urban', 'Rural'] },
     { key: 'solar_installed',     label: 'Solar installed', type: 'select', options: ['Yes', 'No'] },
     { key: 'solar_kw',            label: 'Solar capacity', unit: 'kW', type: 'number', min: 0, max: 100000, na: true },
@@ -97,6 +97,11 @@
         case 'digits':
           if (!/^\d+$/.test(v)) errors[f.key] = 'Use digits only.';
           else if (v.length < f.minLen || v.length > f.maxLen) errors[f.key] = 'Enter ' + f.minLen + ' to ' + f.maxLen + ' digits.';
+          else clean[f.key] = v;
+          break;
+        case 'consumerNo':   // 16 digits, optionally followed by a hyphen and 1-3 letters/digits (16 or 18-20 characters)
+          v = v.replace(/\s+/g, '').toUpperCase();
+          if (!/^\d{16}(-[A-Z0-9]{1,3})?$/.test(v)) errors[f.key] = 'Enter 16 digits, optionally followed by a hyphen and up to 3 letters/digits (e.g. 1234567890123456-AB).';
           else clean[f.key] = v;
           break;
         case 'number': {
