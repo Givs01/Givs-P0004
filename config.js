@@ -11,6 +11,6 @@ window.APP_CONFIG = Object.freeze({
   SUPPORT_ORG: 'Center for Water and Sanitation (CWAS)',          // password resets and help
   SUPPORT_EMAILS: ['cwas@cept.ac.in'],
   RESOURCES_URL: 'https://cwas.org.in/',
-  POWERED_BY: 'CWAS IT Team',
+  POWERED_BY: 'CWAS Team',
   BLOCK_FRAMING: true                            // refuse to run inside another site's frame (clickjacking)
 });
